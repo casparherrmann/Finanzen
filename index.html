@@ -116,7 +116,7 @@
   .badge.warn { background: #fde9c8; color: #7a4b00; }
   @media (prefers-color-scheme: dark) { .badge.warn { background: #4a3510; color: #ffd08a; } }
 
-  .fab { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 600; box-shadow: 0 6px 20px rgba(120,60,20,.28); display: flex; align-items: center; gap: 8px; z-index: 20; }
+  .fab { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 600; box-shadow: 0 6px 20px rgba(120,60,20,.28); display: flex; align-items: center; gap: 8px; }
   .fab svg { width: 20px; height: 20px; }
 
   /* Dialog */
@@ -142,6 +142,25 @@
   .menu .btn { text-align: left; font-weight: 500; }
   .hint { font-size: 13px; color: var(--text-2); }
   .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; }
+  .fabs { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; gap: 10px; z-index: 20; }
+  .fab.alt { background: var(--surface); color: var(--accent); border: 1px solid var(--border); padding: 14px; }
+  .inp { font: inherit; font-size: 16px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn.small { padding: 7px 12px; font-size: 14px; }
+  .btn:disabled { opacity: .5; }
+  .btn.rec { background: var(--bad); color: var(--bg); }
+  .link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
+  .ask { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; border-color: var(--accent); }
+  .varhead { display: flex; gap: 32px; margin-bottom: 14px; }
+  .varhead .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  button.bar-row { border: 0; background: none; padding: 4px 0; text-align: left; width: 100%; }
+  .legend .total { border-top: 1px solid var(--border); padding-top: 8px; font-weight: 600; }
+  .legend .total b { font-weight: 700; }
+  .xrow { display: grid; grid-template-columns: 1fr 100px 40px; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .vrow { display: grid; grid-template-columns: 24px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .vrow:first-child { border-top: 0; padding-top: 0; }
+  .vrow > input { width: 22px; height: 22px; margin-top: 11px; }
+  .vf { display: grid; gap: 8px; min-width: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
@@ -159,6 +178,8 @@
       </button>
     </div>
   </header>
+
+  <div id="ask"></div>
 
   <section class="tiles" aria-label="Übersicht">
     <div class="card tile"><div class="label">Einnahmen</div><div class="value" id="tIn">–</div><div class="sub" id="tInSub"></div></div>
@@ -179,6 +200,8 @@
     </div>
   </section>
 
+  <section class="card" id="varCard" style="margin-bottom:16px" aria-label="Variable Ausgaben"></section>
+
   <section>
     <div class="list-head">
       <div class="seg" role="group" aria-label="Filter">
@@ -192,7 +215,10 @@
   </section>
 </div>
 
+<div class="fabs">
+<button class="fab alt" id="voiceBtn" aria-label="Posten einsprechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
 <button class="fab" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Posten</button>
+</div>
 
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -212,6 +238,7 @@
           <option value="12">jährlich</option>
         </select></label>
       </div>
+      <label class="f" id="dueWrap">Wird abgebucht im<select name="dueMonth"></select></label>
       <div class="row2">
         <label class="f">Kategorie<input name="category" list="cats" placeholder="z. B. Wohnen" autocomplete="off"></label>
         <label class="f">Abbuchung am (Tag)<input name="day" type="number" min="1" max="31" inputmode="numeric" placeholder="z. B. 1"></label>
@@ -231,6 +258,47 @@
       <button class="btn primary" value="save" id="saveBtn">Speichern</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="monthDlg">
+  <form id="mForm" novalidate>
+    <div class="dlg-head"><h3 id="mTitle">Monatsabschluss</h3><button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button></div>
+    <div class="dlg-body">
+      <label class="f">Monat<select id="mMonth"></select></label>
+      <label class="f"><span id="mBalLabel">Kontostand (€)</span><input id="mBalance" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="mNeg"> Konto ist im Minus</label>
+      <div id="mExtraWrap">
+        <div class="hint" style="margin-bottom:8px">Gab es etwas Besonderes, das nicht zum Alltag gehört? (freiwillig)</div>
+        <div id="mExtras"></div>
+        <div class="btnrow"><button type="button" class="btn small" data-addx="in">+ Einnahme</button><button type="button" class="btn small" data-addx="out">+ Ausgabe</button></div>
+      </div>
+      <div id="mResult"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger" id="mDel">Löschen</button>
+      <span class="spacer"></span>
+      <button class="btn primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="voiceDlg">
+  <div class="dlg-head"><h3 id="vTitle">Posten einsprechen</h3><button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button></div>
+  <div class="dlg-body">
+    <div id="vInput">
+      <p class="hint" id="vHow" style="margin:0 0 8px"></p>
+      <textarea class="inp" id="vText" rows="5" lang="de" aria-label="Gesprochener Text" placeholder="Miete 409 Euro, Spotify 10,99 Euro, Motorradsteuer 45 Euro im Jahr"></textarea>
+      <button type="button" class="btn" id="vMic" style="margin-top:8px">🎤 Aufnehmen</button>
+      <p class="hint" style="margin:8px 0 0">Sag immer Name und Betrag. Ohne Angabe gilt „monatlich“. Die Sprache wandelt je nach Gerät Apple oder Google in Text um.</p>
+    </div>
+    <div id="vList"></div>
+  </div>
+  <div class="dlg-foot">
+    <button type="button" class="btn" id="vBack">Zurück</button>
+    <span class="spacer"></span>
+    <button type="button" class="btn primary" id="vParse">Weiter</button>
+    <button type="button" class="btn primary" id="vSave">Speichern</button>
+  </div>
 </dialog>
 
 <dialog id="menu">
@@ -256,6 +324,8 @@
 (() => {
   const KEY = 'fixkosten.v1';
   const META = 'fixkosten.meta';
+  const MKEY = 'fixkosten.monate';
+  const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   const FREQ_LABEL = { 1: 'monatlich', 3: 'vierteljährlich', 6: 'halbjährlich', 12: 'jährlich' };
   const DEFAULT_CATS = ['Gehalt', 'Wohnen', 'Energie', 'Versicherungen', 'Mobilität', 'Kommunikation', 'Abos & Medien', 'Sparen & Vorsorge', 'Kredite', 'Gesundheit', 'Kinder', 'Sonstiges'];
 
@@ -265,6 +335,7 @@
   const pct = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 0 });
 
   let items = load();
+  let months = loadMonths();
   let period = 1;          // 1 = Monat, 12 = Jahr
   let filter = 'all';
   let query = '';
@@ -278,6 +349,11 @@
     localStorage.setItem(KEY, JSON.stringify(items));
     render();
   }
+  function validMonths(a) {
+    return (Array.isArray(a) ? a : []).filter(m => m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m.ym) && typeof m.balance === 'number' && isFinite(m.balance)).sort((a, b) => a.ym < b.ym ? -1 : 1);
+  }
+  function loadMonths() { try { return validMonths(JSON.parse(localStorage.getItem(MKEY))); } catch { return []; } }
+  function saveMonths() { localStorage.setItem(MKEY, JSON.stringify(months)); renderMonths(); }
   function meta() { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch { return {}; } }
   function setMeta(m) { localStorage.setItem(META, JSON.stringify({ ...meta(), ...m })); }
 
@@ -287,12 +363,13 @@
   const parseAmount = (s) => {
     s = String(s).trim().replace(/\s|€/g, '');
     if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 1.300 = tausenddreihundert
     const n = parseFloat(s);
     return isFinite(n) ? Math.abs(n) : NaN;
   };
 
   function toast(msg) {
-    const t = $('#toast'); t.textContent = msg; t.style.opacity = 1;
+    const t = $('#toast'); (document.querySelector('dialog[open]') || document.body).append(t); t.textContent = msg; t.style.opacity = 1;
     clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = 0, 2200);
   }
 
@@ -318,6 +395,7 @@
     renderSplit(act, inc, out, f);
     renderList(f);
     renderCats();
+    renderMonths();
   }
 
   function renderBars(act, f) {
@@ -383,7 +461,8 @@
 
   function itemHtml(i) {
     const parts = [i.category || 'Sonstiges'];
-    if (i.day) parts.push(`am ${i.day}.`);
+    if (i.freq > 1 && i.dueMonth) parts.push(`${i.day ? `am ${i.day}. ` : 'im '}${MONTHS[i.dueMonth - 1]}`);
+    else if (i.day) parts.push(`am ${i.day}.`);
     if (i.account) parts.push(i.account);
     let badge = '';
     if (i.active === false) badge = '<span class="badge">pausiert</span>';
@@ -411,6 +490,9 @@
     formType = t;
     dlg.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === t));
   }
+  form.dueMonth.innerHTML = '<option value="">weiß ich nicht (anteilig rechnen)</option>' + MONTHS.map((m, k) => `<option value="${k + 1}">${m}</option>`).join('');
+  const showDue = () => { $('#dueWrap').style.display = +form.freq.value > 1 ? '' : 'none'; };
+  form.freq.addEventListener('change', showDue);
   function openForm(id) {
     editingId = id || null;
     const it = items.find(i => i.id === id) || { type: filter === 'in' ? 'in' : 'out', freq: 1, active: true };
@@ -420,6 +502,7 @@
     form.name.value = it.name || '';
     form.amount.value = it.amount != null ? String(it.amount).replace('.', ',') : '';
     form.freq.value = it.freq || 1;
+    form.dueMonth.value = it.dueMonth || ''; showDue();
     form.category.value = it.category || '';
     form.day.value = it.day || '';
     form.account.value = it.account || '';
@@ -444,6 +527,7 @@
       name: form.name.value.trim(),
       amount: parseAmount(form.amount.value),
       freq: +form.freq.value,
+      dueMonth: +form.freq.value > 1 && form.dueMonth.value ? +form.dueMonth.value : null,
       category: form.category.value.trim() || (formType === 'in' ? 'Gehalt' : 'Sonstiges'),
       day: form.day.value ? Math.min(31, Math.max(1, +form.day.value)) : null,
       account: form.account.value.trim(),
@@ -510,7 +594,7 @@
   }
   const today = () => new Date().toISOString().slice(0, 10);
   $('#exportBtn').addEventListener('click', () => {
-    download(`fixkosten-backup-${today()}.json`, JSON.stringify({ app: 'fixkosten', version: 1, exported: new Date().toISOString(), items }, null, 2), 'application/json');
+    download(`fixkosten-backup-${today()}.json`, JSON.stringify({ app: 'fixkosten', version: 1, exported: new Date().toISOString(), items, months }, null, 2), 'application/json');
     setMeta({ lastBackup: Date.now() }); updateBackupHint(); toast('Backup gespeichert');
   });
   $('#importBtn').addEventListener('click', () => $('#fileIn').click());
@@ -523,6 +607,7 @@
       if (!Array.isArray(arr)) throw new Error();
       if (items.length && !confirm(`Backup mit ${arr.length} Posten laden? Die aktuellen ${items.length} Posten werden ersetzt.`)) return;
       items = arr.filter(i => i && i.name && isFinite(i.amount)).map(i => ({ ...i, id: i.id || uid(), freq: +i.freq || 1, type: i.type === 'in' ? 'in' : 'out' }));
+      if (Array.isArray(data.months)) { months = validMonths(data.months); saveMonths(); } // ältere Backups ohne Monate lassen die vorhandenen stehen
       save(); menu.close(); toast('Backup geladen');
     } catch { alert('Die Datei konnte nicht gelesen werden. Ist es ein Fixkosten-Backup (.json)?'); }
   });
@@ -730,10 +815,354 @@ ${pieColors.map((col, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:s
     save(); menu.close(); toast('Beispieldaten geladen');
   });
   $('#wipeBtn').addEventListener('click', () => {
-    if (!items.length) return;
-    if (!confirm('Wirklich ALLE Posten löschen? Das kann nicht rückgängig gemacht werden.')) return;
-    items = []; save(); menu.close(); toast('Alle Daten gelöscht');
+    if (!items.length && !months.length) return;
+    if (!confirm('Wirklich ALLE Posten und Monatsabschlüsse löschen? Das kann nicht rückgängig gemacht werden.')) return;
+    items = []; months = []; saveMonths(); save(); menu.close(); toast('Alle Daten gelöscht');
   });
+
+  // ---------- Monatsabschluss: variable Ausgaben aus dem Kontostand ----------
+  // months: [{ ym:'2027-01', balance (Monatsende), extras:[{name, amount, type}], fix:{'2027-01':{inc,out}} }]
+  // Der erste Eintrag ist der Startwert. "fix" hält fest, was damals galt, damit spätere Änderungen alte Monate nicht verfälschen.
+  const ymIdx = (ym) => { const [y, m] = ym.split('-').map(Number); return y * 12 + m - 1; };
+  const idxYm = (i) => `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`;
+  const monName = (i, short) => `${short ? MONTHS[i % 12].slice(0, 3) : MONTHS[i % 12]} ${Math.floor(i / 12)}`;
+  const lastDay = (i) => `${new Date(Math.floor(i / 12), i % 12 + 1, 0).getDate()}.${String(i % 12 + 1).padStart(2, '0')}.${Math.floor(i / 12)}`;
+  const nowIdx = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+  // Am letzten Tag darf der laufende Monat schon abgeschlossen werden
+  const lastClosable = () => { const d = new Date(); return nowIdx() - (new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() === d.getDate() ? 0 : 1); };
+
+  // Welcher Teil eines Postens fällt in diesen Monat? Ohne bekannten Monat wird anteilig gerechnet.
+  function dueShare(it, i) {
+    const f = it.freq || 1;
+    if (f === 1) return 1;
+    if (!it.dueMonth) return 1 / f;
+    return (i % 12 + 1 - it.dueMonth + 12) % f === 0 ? 1 : 0;
+  }
+  function monthSums(i) {
+    const r = { inc: 0, out: 0 };
+    items.filter(x => x.active !== false).forEach(x => { r[x.type === 'in' ? 'inc' : 'out'] += x.amount * dueShare(x, i); });
+    return { inc: Math.round(r.inc * 100) / 100, out: Math.round(r.out * 100) / 100 };
+  }
+  function calc(prev, c) {
+    const from = ymIdx(prev.ym) + 1, to = ymIdx(c.ym);
+    const r = { from, to, n: to - from + 1, start: prev.balance, end: c.balance, inc: 0, out: 0, exIn: 0, exOut: 0, fix: {} };
+    for (let i = from; i <= to; i++) {
+      const s = (c.fix && c.fix[idxYm(i)]) || monthSums(i);
+      r.fix[idxYm(i)] = s; r.inc += s.inc; r.out += s.out;
+    }
+    (c.extras || []).forEach(x => { r[x.type === 'in' ? 'exIn' : 'exOut'] += x.amount; });
+    r.variable = r.start + r.inc + r.exIn - r.out - r.exOut - r.end;
+    return r;
+  }
+  const spanName = (r, short) => r.n > 1 ? `${MONTHS[r.from % 12].slice(0, 3)}–${monName(r.to, true)}` : monName(r.to, short);
+
+  function renderMonths() {
+    const card = $('#varCard'), ask = $('#ask');
+    card.style.display = items.length || months.length ? '' : 'none';
+    const last = months.length ? ymIdx(months[months.length - 1].ym) : null;
+    const pending = last !== null && last < nowIdx() - 1;
+    ask.innerHTML = pending ? `<div class="card ask"><div><b>${MONTHS[(last + 1) % 12]} ist vorbei 📅</b><div class="hint">Trag deinen Kontostand ein und sieh, was du nebenbei ausgegeben hast.</div></div><button class="btn primary" data-month="new">Eintragen</button></div>` : '';
+    let html = '<h2>Variable Ausgaben</h2>';
+    if (!months.length) {
+      html += `<p class="hint" style="margin:0 0 12px">Bäcker, Drogerie, Essen gehen: Du musst nichts einzeln eintragen. Gib einmal im Monat deinen Kontostand ein, den Rest rechnet die App aus.</p>
+        <button class="btn primary" data-month="new">Mit Kontostand starten</button>`;
+    } else if (months.length === 1) {
+      html += `<p class="hint" style="margin:0 0 12px">Startwert: <b>${eur.format(months[0].balance)}</b> am ${lastDay(last)}. ${last < lastClosable() ? 'Der nächste Monat kann schon eingetragen werden.' : `Ab dem 1. ${MONTHS[(last + 2) % 12]} fragt dich die App nach dem nächsten Kontostand.`}</p>
+        <div class="btnrow">${last < lastClosable() ? '<button class="btn primary" data-month="new">Kontostand eintragen</button>' : ''}<button class="btn" data-month="0">Startwert ändern</button></div>`;
+    } else {
+      const rows = months.slice(1).map((c, k) => ({ k: k + 1, ...calc(months[k], c) })).slice(-12);
+      const n = rows.reduce((s, r) => s + r.n, 0);
+      const avg = rows.reduce((s, r) => s + r.variable, 0) / n;
+      const diff = (rows[rows.length - 1].end - rows[0].start) / n;
+      const max = Math.max(...rows.map(r => r.variable / r.n), 1);
+      html += `<div class="varhead"><div><div class="value">${eur0.format(avg)}</div><div class="hint">${n > 1 ? 'im Schnitt pro Monat' : spanName(rows[0])}</div></div>
+          <div><div class="value ${diff >= 0 ? 'pos' : 'neg'}">${diff >= 0 ? '+' : '−'} ${eur0.format(Math.abs(diff))}</div><div class="hint">Kontostand${n > 1 ? ' pro Monat' : ''}</div></div></div>
+        <div class="bars">${rows.reverse().map(r => `<button class="bar-row" data-month="${r.k}" aria-label="${spanName(r)} bearbeiten">
+          <span class="name">${spanName(r, true)}</span>
+          <span class="bar-track"><span class="bar-fill" style="display:block;width:${Math.max(0, r.variable / r.n / max * 100).toFixed(1)}%"></span></span>
+          <span class="amt">${eur0.format(r.variable)}</span></button>`).join('')}</div>
+        <div class="btnrow" style="margin-top:12px">${last < lastClosable() ? '<button class="btn primary" data-month="new">Kontostand eintragen</button>' : ''}<button class="btn" data-month="0">Startwert ändern</button></div>`;
+    }
+    card.innerHTML = html;
+  }
+
+  const mDlg = $('#monthDlg');
+  let mEdit = null, mExtras = [], mFix = null; // mEdit: Index in months oder null = neu
+  const mSel = $('#mMonth'), mBal = $('#mBalance'), mNeg = $('#mNeg');
+  const mIsStart = () => mEdit === 0 || !months.length;
+  const mPrev = () => mIsStart() ? null : months[(mEdit === null ? months.length : mEdit) - 1];
+  function mDraft() {
+    const b = parseAmount(mBal.value);
+    return { ym: mSel.value, balance: mNeg.checked ? -b : b, extras: mExtras.filter(x => x.amount > 0), fix: mFix };
+  }
+  function openMonth(k) {
+    mEdit = k === 'new' ? null : +k;
+    const c = mEdit === null ? null : months[mEdit];
+    const top = lastClosable();
+    let opts = [];
+    if (c) opts = [ymIdx(c.ym)];
+    else if (!months.length) for (let i = top; i > top - 12; i--) opts.push(i);
+    else for (let i = ymIdx(months[months.length - 1].ym) + 1; i <= top; i++) opts.push(i);
+    if (!opts.length) { toast('Der Monat läuft noch'); return; }
+    mSel.innerHTML = opts.map(i => `<option value="${idxYm(i)}">${monName(i)}</option>`).join('');
+    mSel.disabled = opts.length < 2;
+    mBal.value = c ? String(Math.abs(c.balance)).replace('.', ',') : '';
+    mBal.setCustomValidity('');
+    mNeg.checked = !!c && c.balance < 0;
+    mExtras = c ? (c.extras || []).map(x => ({ ...x })) : [];
+    mFix = c && c.fix ? c.fix : null;
+    $('#mTitle').textContent = mIsStart() ? 'Startwert' : c ? monName(ymIdx(c.ym)) : 'Monatsabschluss';
+    $('#mExtraWrap').style.display = mIsStart() ? 'none' : '';
+    $('#mDel').style.visibility = c ? 'visible' : 'hidden';
+    renderExtras(); updateMonth();
+    mDlg.showModal();
+  }
+  function renderExtras() {
+    $('#mExtras').innerHTML = mExtras.map((x, k) => `<div class="xrow" data-k="${k}">
+      <input class="inp" data-x="name" value="${esc(x.name)}" placeholder="${x.type === 'in' ? 'z. B. Geschenk' : 'z. B. Laptop'}" aria-label="Bezeichnung">
+      <input class="inp" data-x="amount" inputmode="decimal" value="${x.amount ? String(x.amount).replace('.', ',') : ''}" placeholder="${x.type === 'in' ? '+ €' : '− €'}" aria-label="Betrag in Euro">
+      <button type="button" class="icon-btn" data-x="del" aria-label="Entfernen">✕</button></div>`).join('');
+  }
+  function updateMonth() {
+    const i = ymIdx(mSel.value), d = mDraft(), el = $('#mResult'), prev = mPrev();
+    $('#mBalLabel').textContent = `Kontostand am ${lastDay(i)} (€)`;
+    if (!prev) { el.innerHTML = '<p class="hint" style="margin:0">Ab diesem Stand rechnet die App. Den Kontostand zum Monatsende findest du in deiner Banking-App bei den Umsätzen.</p>'; return; }
+    const r = calc(prev, { ...d, balance: isNaN(d.balance) ? 0 : d.balance });
+    const row = (l, v, cls = '') => `<div class="row ${cls}"><span>${l}</span><b>${v}</b></div>`;
+    const rare = items.filter(x => x.active !== false && x.freq > 1);
+    let sure = [], guess = [];
+    if (!mFix) rare.forEach(x => {
+      if (!x.dueMonth) guess.push(x.name);
+      else for (let j = r.from; j <= r.to; j++) if (dueShare(x, j)) { sure.push(x.name); break; }
+    });
+    let html = '<div class="legend">' + row(`Kontostand am ${lastDay(r.from - 1)}`, eur.format(r.start)) + row('+ Einnahmen', eur.format(r.inc)) + (r.exIn ? row('+ Einmalige Einnahmen', eur.format(r.exIn)) : '') + row('− Fixkosten', eur.format(r.out)) + (r.exOut ? row('− Einmalige Ausgaben', eur.format(r.exOut)) : '');
+    if (!isNaN(d.balance)) {
+      html += row(`− Kontostand am ${lastDay(r.to)}`, eur.format(r.end)) + row('= Variabel ausgegeben', eur.format(r.variable), 'total');
+      if (r.n > 1) html += row('pro Monat', eur.format(r.variable / r.n));
+      if (r.variable < 0) html += '<div class="hint neg">Es ist mehr Geld da als erwartet. Fehlt eine einmalige Einnahme?</div>';
+    }
+    html += '</div>';
+    if (sure.length) html += `<p class="hint">Diesmal dabei: ${esc(sure.join(', '))}.</p>`;
+    if (guess.length) html += `<p class="hint">Anteilig gerechnet: ${esc(guess.join(', '))}. Genauer wird es, wenn du beim Posten den Abbuchungsmonat einträgst.</p>`;
+    if (mFix) html += '<p class="hint">Gerechnet mit den Posten von damals. <button type="button" class="link" id="mRecalc">Mit heutigen Posten neu rechnen</button></p>';
+    el.innerHTML = html;
+  }
+  const clickMonth = (e) => { const b = e.target.closest('[data-month]'); if (b) openMonth(b.dataset.month); };
+  $('#varCard').addEventListener('click', clickMonth);
+  $('#ask').addEventListener('click', clickMonth);
+  [mSel, mBal, mNeg].forEach(el => el.addEventListener('input', () => { mBal.setCustomValidity(''); updateMonth(); }));
+  $('#mResult').addEventListener('click', (e) => { if (e.target.id === 'mRecalc') { mFix = null; updateMonth(); } });
+  mDlg.querySelectorAll('[data-addx]').forEach(b => b.addEventListener('click', () => { mExtras.push({ name: '', amount: 0, type: b.dataset.addx }); renderExtras(); $('#mExtras').lastElementChild.querySelector('input').focus(); }));
+  $('#mExtras').addEventListener('input', (e) => {
+    const x = mExtras[+e.target.closest('.xrow').dataset.k];
+    if (e.target.dataset.x === 'name') x.name = e.target.value; else x.amount = parseAmount(e.target.value) || 0;
+    updateMonth();
+  });
+  $('#mExtras').addEventListener('click', (e) => { if (e.target.dataset.x === 'del') { mExtras.splice(+e.target.closest('.xrow').dataset.k, 1); renderExtras(); updateMonth(); } });
+  $('#mForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = mDraft();
+    if (isNaN(d.balance)) { mBal.setCustomValidity('Bitte den Kontostand eingeben, z. B. 1300,50'); mBal.reportValidity(); return; }
+    d.extras = d.extras.map(x => ({ ...x, name: x.name.trim() || (x.type === 'in' ? 'Einnahme' : 'Ausgabe') }));
+    const prev = mPrev();
+    d.fix = prev ? calc(prev, d).fix : null;
+    if (mEdit === null) months.push(d); else months[mEdit] = d;
+    saveMonths(); mDlg.close();
+    toast(prev ? `Variabel ausgegeben: ${eur0.format(calc(prev, d).variable)}` : 'Startwert gespeichert');
+  });
+  $('#mDel').addEventListener('click', () => {
+    const c = months[mEdit], next = months[mEdit + 1];
+    if (!confirm(`Kontostand für ${monName(ymIdx(c.ym))} wirklich löschen?`)) return;
+    if (mEdit > 0 && next) next.fix = { ...c.fix, ...next.fix };
+    months.splice(mEdit, 1);
+    if (months.length) months[0].fix = null;
+    saveMonths(); mDlg.close(); toast('Gelöscht');
+  });
+  mDlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => mDlg.close()));
+
+  // Fragt nach dem Monatswechsel einmal von selbst; der Hinweis oben bleibt stehen, bis eingetragen ist
+  function maybeAsk() {
+    if (!months.length || document.querySelector('dialog[open]')) return;
+    const due = nowIdx() - 1;
+    if (ymIdx(months[months.length - 1].ym) >= due || meta().asked === idxYm(due)) return;
+    setMeta({ asked: idxYm(due) });
+    openMonth('new');
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderMonths(); maybeAsk(); } });
+
+  // ---------- Einsprechen: Text in Posten zerlegen ----------
+  const NUM = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, 'fünf': 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, 'zwölf': 12, dreizehn: 13, vierzehn: 14, 'fünfzehn': 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19, zwanzig: 20, dreissig: 30, vierzig: 40, 'fünfzig': 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90 };
+  function wordNum(w) {
+    w = w.toLowerCase().replace(/ß/g, 'ss');
+    if (Object.prototype.hasOwnProperty.call(NUM, w)) return NUM[w];
+    for (const [k, f] of [['tausend', 1000], ['hundert', 100]]) {
+      const p = w.indexOf(k);
+      if (p >= 0) { const a = w.slice(0, p), b = w.slice(p + k.length); return (a ? wordNum(a) : 1) * f + (b ? wordNum(b) : 0); }
+    }
+    const m = w.match(/^(.+?)und(.+)$/);
+    if (m) { const a = wordNum(m[1]), b = wordNum(m[2]); if (a < 10 && b >= 20) return a + b; }
+    return NaN;
+  }
+  const CAT_RULES = [
+    [/motorrad|\bauto|kfz|benzin|tanken|deutschlandticket|bahncard|\bticket|\bbus\b|fahrrad|adac/i, 'Mobilität'],
+    [/versicherung|haftpflicht|krankenkasse/i, 'Versicherungen'],
+    [/strom|\bgas\b|heiz|energie|wasser/i, 'Energie'],
+    [/miete|nebenkosten|rundfunk|\bgez\b|hausgeld|garage/i, 'Wohnen'],
+    [/handy|mobilfunk|internet|wlan|telefon|\bdsl\b|festnetz/i, 'Kommunikation'],
+    [/spotify|netflix|prime|disney|icloud|youtube|apple|\babo|streaming|goodnotes|chatgpt|claude|zeitung|dazn|\bsky\b|audible|playstation|xbox/i, 'Abos & Medien'],
+    [/spar|\betf|depot|vorsorge|rente|aktien/i, 'Sparen & Vorsorge'],
+    [/kredit|darlehen|\brate\b|leasing|bafög.?rück/i, 'Kredite'],
+    [/fitness|\bgym\b|arzt|medikament|apotheke|physio/i, 'Gesundheit'],
+    [/basketball|fußball|tennis|verein|sport/i, 'Sport & Freizeit'],
+    [/\bkita|kinder/i, 'Kinder'],
+  ];
+  const INCOME = /gehalt|\blohn\b|einnahme|bafög(?!.?rück)|kindergeld|\brente\b|unterstützung|taschengeld|stipendium|minijob|nebenjob|\beltern\b|bekomme|verdiene|kriege|unterhalt/i;
+  const FILL = 'und|dann|noch|auch|also|so|okay|ok|ja|ähm?|außerdem|dazu|plus|ich|wir|zahlen?|bezahlen?|habe?|bekommen?|kriegen?|verdienen?|für|meine[nrm]?|mein|die|der|das|den|dem|eine?[nr]?|kostet|kosten|sind|ist|beträgt|macht|ungefähr|circa|ca|etwa|von|mit|bei|jeweils|nochmal|mir';
+  const FILL_A = new RegExp(`^(?:${FILL}|ausgaben?|einnahmen?|posten)(?:\\s+|$)`, 'i'), FILL_B = new RegExp(`(?:^|\\s+)(?:${FILL})$`, 'i');
+  function cleanName(s) {
+    s = s.replace(/[:"„“]/g, ' ').replace(/\s+/g, ' ').trim();
+    for (let p; p !== s;) { p = s; s = s.replace(FILL_A, '').replace(FILL_B, '').replace(/^[\s,.–-]+|[\s,.–-]+$/g, ''); }
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function parseSpeech(text) {
+    const tk = [];
+    let s = ' ' + text.replace(/\u00a0/g, ' ') + ' ';
+    // Erkanntes wird durch je ein Sonderzeichen ersetzt, das auf tk zeigt
+    const mark = (re, fn) => { s = s.replace(re, (...a) => { const v = fn(a); if (!v) return a[0]; tk.push(v); return ` ${String.fromCharCode(0xE100 + tk.length - 1)} `; }); };
+    const M = MONTHS.join('|');
+    const mon = (n) => MONTHS.findIndex(x => x.toLowerCase() === n.toLowerCase()) + 1;
+    const ORD = { ersten: 1, zweiten: 2, dritten: 3, 'fünften': 5, zehnten: 10, 'fünfzehnten': 15, zwanzigsten: 20, letzten: 31 };
+    mark(new RegExp(`\\b(?:immer )?(?:am|zum|jeden) (\\d{1,2})(?!\\d|,\\d|\\s*(?:€|euro|eur\\b))\\.?(?: (${M})\\b)?(?: des monats| im monat| jeden monats?)?`, 'gi'), a => +a[1] >= 1 && +a[1] <= 31 && { k: 'q', day: +a[1], dueMonth: a[2] ? mon(a[2]) : undefined });
+    mark(new RegExp(`\\b(?:immer )?(?:am|zum|jeden) (${Object.keys(ORD).join('|')})\\b(?: des monats| im monat)?`, 'gi'), a => ({ k: 'q', day: ORD[a[1].toLowerCase()] }));
+    mark(new RegExp(`\\b(?:immer )?im (${M})\\b`, 'gi'), a => ({ k: 'q', dueMonth: mon(a[1]) }));
+    const F = (re, freq, mul = 1) => mark(new RegExp(`\\b(?:${re})\\b`, 'gi'), () => ({ k: 'q', freq, mul }));
+    F('alle (?:zwei|2) wochen|alle (?:14|vierzehn) tage|(?:zwei|14)-?wöchentlich', 1, 26 / 12);
+    F('wöchentlich|(?:pro|jede|in der|die) woche', 1, 52 / 12);
+    F('alle (?:zwei|2) monate', 1, 1 / 2);
+    F('viertel ?jährlich|quartalsweise|(?:pro|im|jedes) (?:quartal|vierteljahr)|alle (?:drei|3) monate', 3);
+    F('halb ?jährlich|(?:pro|im|jedes) halb(?:e |en |es )?jahr|alle (?:sechs|6) monate|zweimal (?:im|pro) jahr', 6);
+    F('(?:einmal )?(?:im|pro|jedes) jahr|jährlich|alle (?:zwölf|12) monate', 12);
+    F('(?:einmal )?(?:im|pro|jeden) monat|monatlich|mtl', 1);
+
+    s = s.replace(/([a-zäöüß]+)(?=\s*(?:€|euros?\b|cents?\b))/gi, w => { const n = wordNum(w); return isNaN(n) ? w : String(n); });
+    const amt = (i, d) => ({ k: 'a', v: +i.replace(/\./g, '') + (d ? +d.padEnd(2, '0') / 100 : 0) });
+    const INT = '(\\d{1,3}(?:\\.\\d{3})+|\\d+)';
+    mark(new RegExp(`${INT}(?:[,.](\\d{1,2}))?\\s*(?:€|euros?\\b|eur\\b)(?:\\s*(?:und\\s+)?(\\d{1,2})\\s*cents?\\b|\\s*(\\d{2})(?![\\d.,]|\\s*(?:€|euro|eur\\b|gb|mbit|monat|mal\\b)))?`, 'gi'), a => amt(a[1], a[2] || (a[3] && a[3].padStart(2, '0')) || a[4]));
+    mark(/(\d{1,2})\s*cents?\b/gi, a => amt('0', a[1].padStart(2, '0')));
+    mark(new RegExp(`${INT}[,.](\\d{2})(?!\\d)`, 'g'), a => amt(a[1], a[2]));
+    mark(/[;\n]+|,(?!\d)|\.(?!\d)/g, () => ({ k: 's' }));
+    // Zahlen ohne „Euro“: nur wenn im Abschnitt kein Betrag steht oder die Zahl mindestens dreistellig ist
+    const kind = (ch) => { const t = tk[ch.charCodeAt(0) - 0xE100]; return t && t.k; };
+    s = s.split(/([\uE100-\uF8FF])/).reduce((segs, p) => { if (p.length === 1 && kind(p) === 's') segs.push(p, ''); else segs[segs.length - 1] += p; return segs; }, ['']).map(seg => {
+      const has = [...seg].some(ch => kind(ch) === 'a');
+      return seg.replace(/(^|\s)(\d{1,3}(?:\.\d{3})+|\d+)(?=\s|$)(?!\s*(?:gb|mb|mbit|kwh|monate?|jahre?|wochen?|tage?|mal|personen)\b)/gi, (m0, pre, n) => {
+        if (has && n.replace(/\./g, '').length < 3) return m0;
+        tk.push(amt(n)); return `${pre} ${String.fromCharCode(0xE100 + tk.length - 1)} `;
+      });
+    }).join('');
+
+    const els = s.split(/([\uE100-\uF8FF])/).map(p => p.length === 1 && kind(p) ? tk[p.charCodeAt(0) - 0xE100] : p.trim() ? { k: 't', v: p.trim() } : null).filter(Boolean);
+    const res = []; let gap = [];
+    const fresh = () => ({ raw: [], q: {} });
+    const give = (it, list) => list.forEach(e => { if (e.k === 't') it.raw.push(e.v); else if (e.k === 'q') for (const f of ['freq', 'mul', 'day', 'dueMonth']) if (e[f] !== undefined && it.q[f] === undefined) it.q[f] = e[f]; });
+    const named = (it) => !!cleanName(it.raw.join(' ')) || INCOME.test(it.raw.join(' '));
+    // Text zwischen zwei Beträgen aufteilen: Turnus/Tag direkt nach dem Betrag gehört zum vorigen Posten, der Rest zum nächsten
+    const settle = (cur, next) => {
+      let k = 0;
+      for (; k < gap.length; k++) {
+        const e = gap[k], n = gap[k + 1];
+        if (e.k === 's') continue;
+        if (e.k !== 'q') break;
+        const afterSep = k > 0 && gap[k - 1].k === 's', bound = n ? n.k !== 't' : !next;
+        if ((afterSep && !bound) || (e.freq && cur.q.freq)) break;
+        give(cur, [e]);
+      }
+      let rest = gap.slice(k);
+      if (!named(cur)) { let c = rest.findIndex(e => e.k === 's'); if (c < 0) c = rest.length; give(cur, rest.slice(0, c)); rest = rest.slice(c); }
+      if (next) give(next, rest);
+    };
+    let cur = null;
+    for (const e of els) {
+      if (e.k !== 'a') { gap.push(e); continue; }
+      const next = fresh(); next.v = e.v;
+      if (cur) settle(cur, next); else give(next, gap);
+      gap = []; res.push(next); cur = next;
+    }
+    if (cur) settle(cur, null);
+
+    return res.filter(r => r.v > 0).map(r => {
+      const raw = r.raw.join(' '), type = INCOME.test(raw) ? 'in' : 'out';
+      const name = cleanName(raw) || (/verdien/i.test(raw) ? 'Gehalt' : '');
+      const old = items.find(i => i.name.toLowerCase() === name.toLowerCase());
+      const rule = CAT_RULES.find(([re]) => re.test(name));
+      const mul = r.q.mul || 1;
+      return {
+        type: old ? old.type : type, name, amount: Math.round(r.v * mul * 100) / 100, freq: r.q.freq || 1,
+        category: old ? old.category : type === 'in' ? (/eltern|unterstütz|taschengeld|unterhalt/i.test(raw) ? 'Unterstützung' : /kindergeld/i.test(raw) ? 'Kinder' : 'Gehalt') : rule ? rule[1] : 'Sonstiges',
+        day: r.q.day || null, dueMonth: (r.q.freq || 1) > 1 && r.q.dueMonth || null,
+        note: mul !== 1 ? `${eur.format(r.v)} ${mul > 3 ? 'pro Woche' : mul > 1 ? 'alle 2 Wochen' : 'alle 2 Monate'}, auf den Monat umgerechnet` : '',
+        dup: !!old, use: !old,
+      };
+    });
+  }
+
+  const vDlg = $('#voiceDlg'), vText = $('#vText'), vMic = $('#vMic');
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const micOk = !!SR && !isIOS; // auf dem iPhone in installierten Web-Apps unzuverlässig, dort Tastatur-Diktat
+  let rec = null, found = [];
+  vMic.style.display = micOk ? '' : 'none';
+  $('#vHow').textContent = micOk ? 'Drück auf „Aufnehmen“ und sprich einfach drauflos.' : 'Tipp unten auf der Tastatur auf das Mikrofon 🎤 und sprich einfach drauflos.';
+  function stopRec() { if (rec) { const r = rec; rec = null; r.onend = r.onresult = r.onerror = null; try { r.stop(); } catch { /* läuft nicht mehr */ } } vMic.textContent = '🎤 Aufnehmen'; vMic.classList.remove('rec'); }
+  vMic.addEventListener('click', () => {
+    if (rec) { stopRec(); return; }
+    const base = vText.value.trim();
+    rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = (e) => { vText.value = [base, ...[...e.results].map(r => r[0].transcript.trim())].filter(Boolean).join(', '); };
+    rec.onerror = (e) => { stopRec(); if (e.error !== 'no-speech' && e.error !== 'aborted') toast(e.error === 'not-allowed' ? 'Bitte das Mikrofon erlauben' : 'Aufnahme hat nicht geklappt'); };
+    rec.onend = stopRec;
+    try { rec.start(); vMic.textContent = '⏹ Stopp'; vMic.classList.add('rec'); } catch { stopRec(); toast('Aufnahme hat nicht geklappt'); }
+  });
+  function vStep(list) {
+    $('#vInput').style.display = list ? 'none' : ''; $('#vList').style.display = list ? '' : 'none';
+    $('#vBack').style.display = list ? '' : 'none'; $('#vParse').style.display = list ? 'none' : ''; $('#vSave').style.display = list ? '' : 'none';
+    $('#vTitle').textContent = list ? 'Stimmt das so?' : 'Posten einsprechen';
+  }
+  const vCount = () => { const n = found.filter(x => x.use).length; $('#vSave').textContent = n === 1 ? '1 Posten speichern' : `${n} Posten speichern`; $('#vSave').disabled = !n; };
+  $('#voiceBtn').addEventListener('click', () => { vText.value = ''; vStep(false); vDlg.showModal(); vText.focus(); });
+  $('#vParse').addEventListener('click', () => {
+    stopRec();
+    found = parseSpeech(vText.value);
+    if (!found.length) { toast('Keinen Betrag erkannt'); vText.focus(); return; }
+    const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}"${k === String(v) ? ' selected' : ''}>${l}</option>`).join('');
+    $('#vList').innerHTML = found.map((x, k) => {
+      const info = [x.day && `am ${x.day}.`, x.dueMonth && `im ${MONTHS[x.dueMonth - 1]}`, x.note].filter(Boolean).join(' · ');
+      return `<div class="vrow" data-k="${k}">
+        <input type="checkbox" data-v="use" ${x.use ? 'checked' : ''} aria-label="Übernehmen">
+        <div class="vf"><input class="inp" data-v="name" value="${esc(x.name)}" placeholder="Bezeichnung" aria-label="Bezeichnung">
+          <div class="row2"><input class="inp" data-v="amount" inputmode="decimal" value="${x.amount.toFixed(2).replace('.', ',')}" aria-label="Betrag in Euro"><select class="inp" data-v="freq" aria-label="Turnus">${opt(FREQ_LABEL, x.freq)}</select></div>
+          <div class="row2"><select class="inp" data-v="type" aria-label="Art">${opt({ out: 'Ausgabe', in: 'Einnahme' }, x.type)}</select><input class="inp" data-v="category" list="cats" value="${esc(x.category)}" aria-label="Kategorie"></div>
+          ${x.dup ? '<div class="hint"><span class="badge warn" style="margin:0">gibt es schon</span> Haken setzen, um ihn trotzdem doppelt anzulegen.</div>' : ''}${info ? `<div class="hint">${esc(info)}</div>` : ''}</div></div>`;
+    }).join('');
+    vStep(true); vCount();
+  });
+  $('#vBack').addEventListener('click', () => { vStep(false); vText.focus(); });
+  $('#vList').addEventListener('input', (e) => {
+    const x = found[+e.target.closest('.vrow').dataset.k], f = e.target.dataset.v;
+    e.target.setCustomValidity('');
+    if (f === 'use') { x.use = e.target.checked; vCount(); } else if (f === 'amount') x.amount = parseAmount(e.target.value); else if (f === 'freq') x.freq = +e.target.value; else x[f] = e.target.value;
+  });
+  $('#vSave').addEventListener('click', () => {
+    for (const [k, x] of found.entries()) {
+      if (!x.use) continue;
+      const bad = !x.name.trim() ? 'name' : !(x.amount > 0) ? 'amount' : null;
+      if (bad) { const el = $(`#vList [data-k="${k}"] [data-v="${bad}"]`); el.setCustomValidity(bad === 'name' ? 'Wie heißt der Posten?' : 'Bitte einen Betrag eingeben'); el.reportValidity(); return; }
+    }
+    const add = found.filter(x => x.use).map(({ dup, use, ...x }) => ({ id: uid(), account: '', contractEnd: '', active: true, ...x, name: x.name.trim(), category: x.category.trim() || 'Sonstiges', dueMonth: x.freq > 1 ? x.dueMonth : null }));
+    items.push(...add); save(); vDlg.close(); toast(add.length === 1 ? '1 Posten hinzugefügt' : `${add.length} Posten hinzugefügt`);
+  });
+  vDlg.addEventListener('close', stopRec);
+  vDlg.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => vDlg.close()));
 
   // Speicher als dauerhaft markieren (verhindert automatisches Löschen durch den Browser)
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -743,6 +1172,7 @@ ${pieColors.map((col, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:s
   }
 
   render();
+  maybeAsk();
 })();
 </script>
 </body>
