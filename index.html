@@ -116,7 +116,7 @@
   .badge.warn { background: #fde9c8; color: #7a4b00; }
   @media (prefers-color-scheme: dark) { .badge.warn { background: #4a3510; color: #ffd08a; } }
 
-  .fab { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 600; box-shadow: 0 6px 20px rgba(120,60,20,.28); display: flex; align-items: center; gap: 8px; }
+  .fab { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 600; box-shadow: 0 6px 20px rgba(120,60,20,.28); display: flex; align-items: center; gap: 8px; }
   .fab svg { width: 20px; height: 20px; }
 
   /* Dialog */
@@ -127,6 +127,7 @@
   .dlg-body { padding: 8px 18px 18px; display: grid; gap: 12px; max-height: 70vh; overflow: auto; }
   .dlg-foot { display: flex; gap: 8px; padding: 12px 18px 18px; border-top: 1px solid var(--border); }
   .dlg-foot .spacer { flex: 1; }
+  @media (max-width: 480px) { .dlg-foot { gap: 6px; flex-wrap: wrap; } .dlg-foot .btn { padding: 10px; font-size: 15px; } }
   label.f { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
   label.f input, label.f select, label.f textarea { font: inherit; font-size: 16px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -142,8 +143,8 @@
   .menu .btn { text-align: left; font-weight: 500; }
   .hint { font-size: 13px; color: var(--text-2); }
   .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; }
-  .fabs { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; gap: 10px; z-index: 20; }
-  .fab.alt { background: var(--surface); color: var(--accent); border: 1px solid var(--border); padding: 14px; }
+  .voice { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--accent); }
+  .voice svg { width: 20px; height: 20px; }
   .inp { font: inherit; font-size: 16px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
   .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
   .btn.small { padding: 7px 12px; font-size: 14px; }
@@ -215,15 +216,13 @@
   </section>
 </div>
 
-<div class="fabs">
-<button class="fab alt" id="voiceBtn" aria-label="Posten einsprechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
 <button class="fab" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Posten</button>
-</div>
 
 <dialog id="dlg">
   <form method="dialog" id="form">
     <div class="dlg-head"><h3 id="dlgTitle">Neuer Posten</h3><button class="icon-btn" value="cancel" aria-label="Schließen" formnovalidate><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="dlg-body">
+      <button type="button" class="btn voice" id="voiceBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Einsprechen statt tippen</button>
       <div class="seg typeswitch" role="group" aria-label="Art" style="display:grid">
         <button type="button" data-type="out" aria-pressed="true">Ausgabe</button>
         <button type="button" data-type="in" aria-pressed="false">Einnahme</button>
@@ -497,6 +496,7 @@
     editingId = id || null;
     const it = items.find(i => i.id === id) || { type: filter === 'in' ? 'in' : 'out', freq: 1, active: true };
     $('#dlgTitle').textContent = id ? 'Posten bearbeiten' : 'Neuer Posten';
+    $('#voiceBtn').style.display = id ? 'none' : '';
     $('#delBtn').style.visibility = id ? 'visible' : 'hidden';
     setType(it.type);
     form.name.value = it.name || '';
@@ -510,7 +510,7 @@
     form.note.value = it.note || '';
     form.active.checked = it.active !== false;
     dlg.showModal();
-    if (!id) setTimeout(() => form.name.focus(), 50);
+    if (!id) setTimeout(() => { if (dlg.open) form.name.focus(); }, 50);
   }
   dlg.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => setType(b.dataset.type)));
   $('#saveBtn').addEventListener('click', (e) => {
@@ -1129,7 +1129,7 @@ ${pieColors.map((col, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:s
     $('#vTitle').textContent = list ? 'Stimmt das so?' : 'Posten einsprechen';
   }
   const vCount = () => { const n = found.filter(x => x.use).length; $('#vSave').textContent = n === 1 ? '1 Posten speichern' : `${n} Posten speichern`; $('#vSave').disabled = !n; };
-  $('#voiceBtn').addEventListener('click', () => { vText.value = ''; vStep(false); vDlg.showModal(); vText.focus(); });
+  $('#voiceBtn').addEventListener('click', () => { dlg.close('cancel'); vText.value = ''; vStep(false); vDlg.showModal(); vText.focus(); });
   $('#vParse').addEventListener('click', () => {
     stopRec();
     found = parseSpeech(vText.value);
