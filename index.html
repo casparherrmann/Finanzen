@@ -1186,8 +1186,17 @@ ${pieColors.map((col, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:s
   vMic.addEventListener('click', () => {
     if (rec) { stopRec(); return; }
     const base = vText.value.trim();
-    rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = true;
-    rec.onresult = (e) => { vText.value = [base, ...[...e.results].map(r => r[0].transcript.trim())].filter(Boolean).join(', '); };
+    rec = new SR(); rec.lang = 'de-DE'; rec.continuous = !/Android/.test(navigator.userAgent); // Android: Pause beendet die Aufnahme, erneutes Tippen hängt an rec.interimResults = true;
+    rec.onresult = (e) => {
+      // Chrome auf Android liefert oft denselben, wachsenden Satz mehrfach: dann nur die längste Fassung behalten
+      const parts = [];
+      for (const r of e.results) {
+        const t = r[0].transcript.trim(), last = parts[parts.length - 1];
+        if (!t) continue;
+        if (last && t.toLowerCase().startsWith(last.toLowerCase())) parts[parts.length - 1] = t; else parts.push(t);
+      }
+      vText.value = [base, ...parts].filter(Boolean).join(', ');
+    };
     rec.onerror = (e) => { stopRec(); if (e.error !== 'no-speech' && e.error !== 'aborted') toast(e.error === 'not-allowed' ? 'Bitte das Mikrofon erlauben' : 'Aufnahme hat nicht geklappt'); };
     rec.onend = stopRec;
     try { rec.start(); vMic.textContent = '⏹ Stopp'; vMic.classList.add('rec'); } catch { stopRec(); toast('Aufnahme hat nicht geklappt'); }
