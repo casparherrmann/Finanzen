@@ -4,8 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fixkosten</title>
-<meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f5f9">
+<script>
+  // Vor dem ersten Zeichnen, damit nichts aufblitzt. Standard ist hell, unabhängig vom Gerät.
+  function applyTheme() {
+    let t = 'light', color = 'blue';
+    try { t = localStorage.getItem('fixkosten.theme') || t; color = localStorage.getItem('fixkosten.color') === 'cream' ? 'cream' : 'blue'; } catch { /* Speicher gesperrt */ }
+    const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.color = color;
+    document.querySelector('meta[name="theme-color"]').content = { blue: ['#f3f5f9', '#12161d'], cream: ['#faf6ee', '#1a1714'] }[color][+dark];
+  }
+  applyTheme();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,36 +27,68 @@
 <style>
   :root {
     color-scheme: light;
+    --bg: #f3f5f9;
+    --surface: #ffffff;
+    --surface-2: #eef1f6;
+    --border: #e3e7ee;
+    --text: #172033;
+    --text-2: #5d6980;
+    --accent: #2563eb;
+    --accent-ink: #ffffff;
+    --bar: #2563eb;
+    --save: #7ba7f7;
+    --good: #172033;
+    --bad: #c62828;
+    --warn-bg: #fdf0d2;
+    --warn-ink: #7a4b00;
+    --shadow: 0 1px 3px rgba(23,32,51,.06);
+    --radius: 18px;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161d;
+    --surface: #1b2029;
+    --surface-2: #262d39;
+    --border: #2f3745;
+    --text: #eef2f8;
+    --text-2: #9ba7ba;
+    --accent: #3a72ea;
+    --bar: #5b8ff5;
+    --save: #3560b0;
+    --good: #eef2f8;
+    --bad: #ff8a80;
+    --warn-bg: #453512;
+    --warn-ink: #ffd58a;
+    --shadow: none;
+  }
+  :root[data-color="cream"] {
     --bg: #faf6ee;
     --surface: #fffdf9;
     --surface-2: #f5efe4;
-    --border: #ede5d7;
+    --border: #ebe2d2;
     --text: #2e2822;
-    --text-2: #7a6e60;
+    --text-2: #73675a;
     --accent: #b85a32;
-    --accent-ink: #ffffff;
-    --bar: #c9683d;
-    --save: #3f8a76;
-    --good: #2f7a3a;
-    --bad: #b3261e;
-    --radius: 16px;
+    --bar: #b85a32;
+    --save: #e8996c;
+    --good: #2e2822;
+    --shadow: 0 1px 3px rgba(80,50,20,.07);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --bg: #1a1714;
-      --surface: #24201b;
-      --surface-2: #2f2a24;
-      --border: #3a342d;
-      --text: #f2ece2;
-      --text-2: #a89e90;
-      --accent: #d9784a;
-      --bar: #e08a5f;
-      --save: #5fb39c;
-      --good: #6cc47a;
-      --bad: #ff8a75;
-    }
+  :root[data-color="cream"][data-theme="dark"] {
+    --bg: #1a1714;
+    --surface: #24201b;
+    --surface-2: #2f2a24;
+    --border: #3a342d;
+    --text: #f2ece2;
+    --text-2: #a89e90;
+    --accent: #b85a32;
+    --bar: #d97f52;
+    --save: #95492a;
+    --good: #f2ece2;
+    --shadow: none;
   }
+  /* Akzentfarbe als Schrift braucht im Dunkeln mehr Helligkeit als auf Knöpfen */
+  :root[data-theme="dark"] :is(.voice, .link, .more) { color: var(--bar); }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body {
@@ -56,42 +99,49 @@
     -webkit-tap-highlight-color: transparent;
   }
   .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  header .icon-btn { background: var(--surface); box-shadow: var(--shadow); }
+  header .seg { background: var(--border); }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
   h1 { font-size: 24px; margin: 0; letter-spacing: -0.01em; }
-  h2 { font-size: 15px; margin: 0 0 12px; color: var(--text-2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  h2 { font-size: 17px; margin: 0 0 14px; font-weight: 650; letter-spacing: -0.01em; }
   button { font: inherit; color: inherit; cursor: pointer; }
-  .icon-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; width: 40px; height: 40px; display: grid; place-items: center; }
+  .icon-btn { background: var(--surface-2); border: 0; border-radius: 10px; width: 40px; height: 40px; display: grid; place-items: center; }
   .icon-btn svg { width: 20px; height: 20px; }
 
   .seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; }
   .seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 8px; font-size: 14px; color: var(--text-2); }
-  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(80,50,20,.12); font-weight: 600; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(23,32,51,.12); font-weight: 600; }
 
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: 0 1px 2px rgba(80,50,20,.05); }
-  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
-  @media (min-width: 760px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
-  .tile .label { font-size: 13px; color: var(--text-2); }
-  .tile .value { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-  .tile .sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .card { background: var(--surface); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .main { display: grid; gap: 14px; margin-bottom: 20px; }
+  .main > * { min-width: 0; }
+  @media (min-width: 760px) {
+    .main { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; align-items: start; }
+    .main #catCard { grid-column: 2; grid-row: 1 / 3; }
+  }
+  .hero .label { font-size: 15px; color: var(--text-2); }
+  .hero .value { font-size: 44px; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; margin: 2px 0 4px; }
+  .hero .sub { font-size: 14px; color: var(--text-2); }
+  .stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 10px; margin: 18px 0; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .stats .k { font-size: 13px; color: var(--text-2); }
+  .stats .v { font-size: 18px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .pos { color: var(--good); }
   .neg { color: var(--bad); }
 
-  .grid2 { display: grid; gap: 12px; margin-bottom: 12px; }
-  @media (min-width: 760px) { .grid2 { grid-template-columns: 1.4fr 1fr; } }
 
   /* Balkendiagramm Kategorien */
-  .bars { display: flex; flex-direction: column; gap: 10px; }
-  .bar-row { display: grid; grid-template-columns: 110px 1fr auto; align-items: center; gap: 10px; font-size: 14px; position: relative; }
-  .bar-row .name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bar-track { height: 14px; position: relative; }
-  .bar-fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; transition: width .3s; }
-  .bar-row .amt { font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 13px; min-width: 70px; text-align: right; }
+  .bars { display: flex; flex-direction: column; gap: 14px; }
+  .bar-row { display: grid; grid-template: "name amt" auto "track track" auto / 1fr auto; align-items: baseline; gap: 6px 10px; font-size: 15px; position: relative; }
+  .bar-row .name { grid-area: name; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { grid-area: track; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 3px; transition: width .3s; }
+  .bar-row .amt { grid-area: amt; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
   .bar-row:hover .bar-fill, .bar-row:focus .bar-fill { filter: brightness(1.12); }
   .tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); font-size: 13px; padding: 6px 9px; border-radius: 8px; opacity: 0; transition: opacity .1s; z-index: 50; white-space: nowrap; }
   .empty { color: var(--text-2); font-size: 14px; padding: 8px 0; }
 
   /* Verteilung Einkommen */
-  .split { height: 18px; display: flex; gap: 2px; border-radius: 4px; overflow: hidden; background: var(--surface-2); margin: 6px 0 12px; }
+  .split { height: 12px; display: flex; gap: 2px; border-radius: 6px; overflow: hidden; background: var(--surface-2); margin: 0 0 12px; }
   .split div { height: 100%; }
   .legend { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
   .legend span.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: 0; }
@@ -100,23 +150,23 @@
 
   /* Liste */
   .list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-  .search { flex: 1; min-width: 160px; background: var(--surface-2); border: 1px solid transparent; border-radius: 10px; padding: 8px 12px; font: inherit; color: inherit; }
-  .group-title { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); font-weight: 600; margin: 16px 2px 6px; text-transform: uppercase; letter-spacing: .04em; }
-  .items { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  .item { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 12px 14px; border: 0; border-top: 1px solid var(--border); background: transparent; text-align: left; width: 100%; align-items: center; }
+  .list-head .seg { background: var(--border); }
+  .search { flex: 1; min-width: 160px; background: var(--surface); border: 1px solid transparent; border-radius: 10px; padding: 8px 12px; font: inherit; color: inherit; }
+  .group-title { display: flex; justify-content: space-between; font-size: 17px; font-weight: 650; margin: 22px 4px 8px; font-variant-numeric: tabular-nums; }
+  .items { display: flex; flex-direction: column; background: var(--surface); box-shadow: var(--shadow); border-radius: var(--radius); overflow: hidden; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 13px 18px; border: 0; border-top: 1px solid var(--border); background: transparent; text-align: left; width: 100%; align-items: center; }
   .item:first-child { border-top: 0; }
   .item:hover { background: var(--surface-2); }
-  .item .t { font-weight: 600; }
+  .item .t { font-weight: 500; }
   .item .m { font-size: 13px; color: var(--text-2); margin-top: 2px; }
   .item .r { text-align: right; font-variant-numeric: tabular-nums; }
   .item .r .a { font-weight: 600; }
   .item .r .o { font-size: 12px; color: var(--text-2); }
   .item.inactive { opacity: .45; }
   .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); margin-left: 6px; vertical-align: 1px; font-weight: 500; }
-  .badge.warn { background: #fde9c8; color: #7a4b00; }
-  @media (prefers-color-scheme: dark) { .badge.warn { background: #4a3510; color: #ffd08a; } }
+  .badge.warn { background: var(--warn-bg); color: var(--warn-ink); }
 
-  .fab { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 600; box-shadow: 0 6px 20px rgba(120,60,20,.28); display: flex; align-items: center; gap: 8px; }
+  .fab { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 14px 20px; font-weight: 600; box-shadow: 0 6px 20px rgba(23,32,51,.22); display: flex; align-items: center; gap: 8px; }
   .fab svg { width: 20px; height: 20px; }
 
   /* Dialog */
@@ -151,8 +201,11 @@
   .btn:disabled { opacity: .5; }
   .btn.rec { background: var(--bad); color: var(--bg); }
   .link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
-  .ask { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; border-color: var(--accent); }
+  .ask { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .more { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 15px; padding: 14px 0 0; }
   .varhead { display: flex; gap: 32px; margin-bottom: 14px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; }
   .varhead .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
   button.bar-row { border: 0; background: none; padding: 4px 0; text-align: left; width: 100%; }
   .legend .total { border-top: 1px solid var(--border); padding-top: 8px; font-weight: 600; }
@@ -182,26 +235,26 @@
 
   <div id="ask"></div>
 
-  <section class="tiles" aria-label="Übersicht">
-    <div class="card tile"><div class="label">Einnahmen</div><div class="value" id="tIn">–</div><div class="sub" id="tInSub"></div></div>
-    <div class="card tile"><div class="label">Fixkosten</div><div class="value" id="tOut">–</div><div class="sub" id="tOutSub"></div></div>
-    <div class="card tile"><div class="label">Bleibt übrig</div><div class="value" id="tRest">–</div><div class="sub" id="tRestSub"></div></div>
-    <div class="card tile"><div class="label">Fixkostenquote</div><div class="value" id="tQuote">–</div><div class="sub">Anteil am Einkommen</div></div>
-  </section>
-
-  <section class="grid2">
-    <div class="card">
-      <h2>Fixkosten nach Kategorie</h2>
-      <div class="bars" id="bars"></div>
-    </div>
-    <div class="card">
-      <h2>Wohin geht dein Einkommen?</h2>
+  <div class="main">
+    <section class="card hero" aria-label="Übersicht">
+      <div class="label" id="tRestLabel">Bleibt übrig</div>
+      <div class="value" id="tRest">–</div>
+      <div class="sub" id="tRestSub"></div>
+      <div class="stats">
+        <div><div class="k">Einnahmen</div><div class="v" id="tIn">–</div></div>
+        <div><div class="k">Fixkosten</div><div class="v" id="tOut">–</div></div>
+        <div><div class="k">Fixkostenquote</div><div class="v" id="tQuote">–</div></div>
+      </div>
       <div class="split" id="split" aria-hidden="true"></div>
       <div class="legend" id="legend"></div>
-    </div>
-  </section>
-
-  <section class="card" id="varCard" style="margin-bottom:16px" aria-label="Variable Ausgaben"></section>
+    </section>
+    <section class="card" id="varCard" aria-label="Variable Ausgaben"></section>
+    <section class="card" id="catCard">
+      <h2>Fixkosten nach Kategorie</h2>
+      <div class="bars" id="bars"></div>
+      <button class="more" id="catMore"></button>
+    </section>
+  </div>
 
   <section>
     <div class="list-head">
@@ -301,8 +354,10 @@
 </dialog>
 
 <dialog id="menu">
-  <div class="dlg-head"><h3>Backup &amp; Daten</h3><button class="icon-btn" onclick="this.closest('dialog').close()" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dlg-head"><h3>Einstellungen &amp; Backup</h3><button class="icon-btn" onclick="this.closest('dialog').close()" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="dlg-body">
+    <div class="setting"><span>Farbe</span><div class="seg" role="group" aria-label="Farbe"><button data-setcolor="blue"><span class="dot" style="background:#2563eb"></span>Blau</button><button data-setcolor="cream"><span class="dot" style="background:#b85a32"></span>Creme</button></div></div>
+    <div class="setting"><span>Darstellung</span><div class="seg" role="group" aria-label="Darstellung"><button data-settheme="light">Hell</button><button data-settheme="dark">Dunkel</button><button data-settheme="auto">Automatisch</button></div></div>
     <p class="hint" style="margin:0">Deine Daten sind nur auf diesem Gerät gespeichert. Mach ab und zu ein Backup. Mit der Backup-Datei kannst du deine Daten auch auf ein anderes Gerät übertragen.</p>
     <div class="menu">
       <button class="btn" id="exportBtn">⬇︎ Backup speichern (.json)</button>
@@ -338,6 +393,7 @@
   let period = 1;          // 1 = Monat, 12 = Jahr
   let filter = 'all';
   let query = '';
+  let allCats = false;
   let editingId = null;
   let formType = 'out';
 
@@ -379,12 +435,10 @@
     const out = act.filter(i => i.type === 'out').reduce((s, i) => s + monthly(i), 0);
     const rest = inc - out;
     const f = period;
-    const lbl = f === 1 ? 'pro Monat' : 'pro Jahr';
 
     $('#tIn').textContent = eur0.format(inc * f);
-    $('#tInSub').textContent = lbl;
     $('#tOut').textContent = eur0.format(out * f);
-    $('#tOutSub').textContent = `${act.filter(i => i.type === 'out').length} Posten · ${lbl}`;
+    $('#tRestLabel').textContent = `Bleibt übrig pro ${f === 1 ? 'Monat' : 'Jahr'}`;
     $('#tRest').textContent = eur0.format(rest * f);
     $('#tRest').className = 'value ' + (rest >= 0 ? 'pos' : 'neg');
     $('#tRestSub').textContent = f === 1 ? `≈ ${eur0.format(rest * 12)} pro Jahr` : `≈ ${eur0.format(rest)} pro Monat`;
@@ -407,8 +461,10 @@
     const total = rows.reduce((s, r) => s + r[1], 0);
     const max = rows.length ? rows[0][1] : 0;
     const el = $('#bars');
-    if (!rows.length) { el.innerHTML = '<div class="empty">Noch keine Ausgaben eingetragen.</div>'; return; }
-    el.innerHTML = rows.map(([c, v]) =>
+    if (!rows.length) { el.innerHTML = '<div class="empty">Noch keine Ausgaben eingetragen.</div>'; $('#catMore').style.display = 'none'; return; }
+    $('#catMore').style.display = rows.length > 6 ? '' : 'none';
+    $('#catMore').textContent = allCats ? 'Weniger anzeigen' : `Alle ${rows.length} Kategorien anzeigen`;
+    el.innerHTML = (allCats || rows.length <= 6 ? rows : rows.slice(0, 5)).map(([c, v]) =>
       `<div class="bar-row" tabindex="0" data-tip="${esc(c)}: ${eur.format(v * f)} · ${pct.format(v / total)} der Fixkosten">
         <span class="name">${esc(c)}</span>
         <div class="bar-track"><div class="bar-fill" style="width:${(v / max * 100).toFixed(1)}%"></div></div>
@@ -561,6 +617,19 @@
     render();
   }));
   $('#search').addEventListener('input', (e) => { query = e.target.value; render(); });
+
+  $('#catMore').addEventListener('click', () => { allCats = !allCats; render(); });
+
+  // Darstellung
+  const themeNow = () => localStorage.getItem('fixkosten.theme') || 'light';
+  const showTheme = () => {
+    document.querySelectorAll('[data-settheme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.settheme === themeNow()));
+    document.querySelectorAll('[data-setcolor]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setcolor === document.documentElement.dataset.color));
+  };
+  document.querySelectorAll('[data-setcolor]').forEach(b => b.addEventListener('click', () => { localStorage.setItem('fixkosten.color', b.dataset.setcolor); applyTheme(); showTheme(); }));
+  document.querySelectorAll('[data-settheme]').forEach(b => b.addEventListener('click', () => { localStorage.setItem('fixkosten.theme', b.dataset.settheme); applyTheme(); showTheme(); }));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  showTheme();
 
   // Tooltip fürs Balkendiagramm
   const tip = $('#tip');
