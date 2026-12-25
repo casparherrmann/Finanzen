@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fixkosten</title>
+<title>Finanzen</title>
 <meta name="theme-color" content="#f3f5f9">
 <script>
   // Vor dem ersten Zeichnen, damit nichts aufblitzt. Standard ist hell, unabhängig vom Gerät.
@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Fixkosten">
+<meta name="apple-mobile-web-app-title" content="Finanzen">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -221,7 +221,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Fixkosten</h1>
+    <h1>Finanzen</h1>
     <div style="display:flex;gap:8px;align-items:center">
       <div class="seg" role="group" aria-label="Zeitraum">
         <button data-period="1" aria-pressed="true">Monat</button>
@@ -340,6 +340,8 @@
     <div id="vInput">
       <p class="hint" id="vHow" style="margin:0 0 8px"></p>
       <textarea class="inp" id="vText" rows="5" lang="de" aria-label="Gesprochener Text" placeholder="Miete 409 Euro, Spotify 10,99 Euro, Motorradsteuer 45 Euro im Jahr"></textarea>
+      <details class="hint" id="vHelp" style="margin-top:10px"><summary>Kein Mikrofon zu sehen?</summary>
+        <p style="margin:6px 0 0">Es ist ganz unten rechts, unterhalb der Tastatur. Fehlt es, schalte es ein: iPhone-Einstellungen → Allgemein → Tastatur → Diktierfunktion aktivieren. Du kannst hier auch einfach tippen.</p></details>
       <button type="button" class="btn" id="vMic" style="margin-top:8px">🎤 Aufnehmen</button>
       <p class="hint" style="margin:8px 0 0">Sag immer Name und Betrag. Ohne Angabe gilt „monatlich“. Die Sprache wandelt je nach Gerät Apple oder Google in Text um.</p>
     </div>
@@ -663,7 +665,7 @@
   }
   const today = () => new Date().toISOString().slice(0, 10);
   $('#exportBtn').addEventListener('click', () => {
-    download(`fixkosten-backup-${today()}.json`, JSON.stringify({ app: 'fixkosten', version: 1, exported: new Date().toISOString(), items, months }, null, 2), 'application/json');
+    download(`finanzen-backup-${today()}.json`, JSON.stringify({ app: 'fixkosten', version: 1, exported: new Date().toISOString(), items, months }, null, 2), 'application/json');
     setMeta({ lastBackup: Date.now() }); updateBackupHint(); toast('Backup gespeichert');
   });
   $('#importBtn').addEventListener('click', () => $('#fileIn').click());
@@ -678,7 +680,7 @@
       items = arr.filter(i => i && i.name && isFinite(i.amount)).map(i => ({ ...i, id: i.id || uid(), freq: +i.freq || 1, type: i.type === 'in' ? 'in' : 'out' }));
       if (Array.isArray(data.months)) { months = validMonths(data.months); saveMonths(); } // ältere Backups ohne Monate lassen die vorhandenen stehen
       save(); menu.close(); toast('Backup geladen');
-    } catch { alert('Die Datei konnte nicht gelesen werden. Ist es ein Fixkosten-Backup (.json)?'); }
+    } catch { alert('Die Datei konnte nicht gelesen werden. Ist es ein Backup aus dieser App (.json)?'); }
   });
   // ---------- Excel-Export (.xlsx mit Übersicht + Diagrammen) ----------
   const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -857,7 +859,7 @@ ${pieColors.map((col, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:s
   }
   $('#xlsxBtn').addEventListener('click', () => {
     if (!items.length) { toast('Noch keine Posten zum Exportieren'); return; }
-    download(`fixkosten-${today()}.xlsx`, buildXlsx(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    download(`finanzen-${today()}.xlsx`, buildXlsx(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
   $('#demoBtn').addEventListener('click', () => {
     if (items.length && !confirm('Beispieldaten laden? Deine aktuellen Posten werden ersetzt. (Tipp: vorher ein Backup speichern.)')) return;
@@ -1181,6 +1183,7 @@ ${pieColors.map((col, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:s
   const micOk = !!SR && !isIOS; // auf dem iPhone in installierten Web-Apps unzuverlässig, dort Tastatur-Diktat
   let rec = null, found = [];
   vMic.style.display = micOk ? '' : 'none';
+  $('#vHelp').style.display = isIOS ? '' : 'none';
   $('#vHow').textContent = micOk ? 'Drück auf „Aufnehmen“ und sprich einfach drauflos. Pausen sind okay, die App hört bis „Stopp“ zu.' : 'Tipp unten auf der Tastatur auf das Mikrofon 🎤 und sprich einfach drauflos.';
   // Der Browser beendet die Aufnahme bei Sprechpausen von selbst (vor allem auf Android).
   // Solange "listening" gilt, wird deshalb sofort neu gestartet und der Text angehängt.

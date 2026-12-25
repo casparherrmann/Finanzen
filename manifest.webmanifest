@@ -1,7 +1,7 @@
 {
-  "name": "Fixkosten",
-  "short_name": "Fixkosten",
-  "description": "Überblick über monatliche Einnahmen und Fixkosten",
+  "name": "Finanzen",
+  "short_name": "Finanzen",
+  "description": "Überblick über Einnahmen, Fixkosten und variable Ausgaben",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
